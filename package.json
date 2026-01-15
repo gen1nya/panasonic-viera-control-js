@@ -1,0 +1,31 @@
+{
+  "name": "panasonic-viera-control",
+  "version": "1.0.0",
+  "description": "Control Panasonic Viera TVs (2019+ models with encrypted pairing)",
+  "main": "lib/viera.js",
+  "scripts": {
+    "demo": "node demo/server.js",
+    "start": "node demo/server.js"
+  },
+  "keywords": [
+    "panasonic",
+    "viera",
+    "tv",
+    "remote",
+    "smart-tv",
+    "home-automation"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.18.2",
+    "node-panasonic-viera": "^1.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": ""
+  },
+  "engines": {
+    "node": ">=14.0.0"
+  }
+}

@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Viera Remote</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #1a1a2e;
+      color: #eee;
+      margin: 0;
+      padding: 20px;
+      min-height: 100vh;
+    }
+    .container { max-width: 400px; margin: 0 auto; }
+    h1 { text-align: center; color: #00d4ff; margin-bottom: 20px; }
+
+    .status {
+      background: #16213e;
+      padding: 15px;
+      border-radius: 10px;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+    .status.connected { border-left: 4px solid #00ff88; }
+    .status.disconnected { border-left: 4px solid #ff4444; }
+
+    .section {
+      background: #16213e;
+      padding: 20px;
+      border-radius: 10px;
+      margin-bottom: 20px;
+    }
+    .section h2 { margin: 0 0 15px 0; font-size: 1.1em; color: #888; }
+
+    .remote { display: grid; gap: 10px; }
+    .row { display: flex; justify-content: center; gap: 10px; }
+    button {
+      background: #0f3460;
+      color: #fff;
+      border: none;
+      padding: 15px 20px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+      transition: all 0.2s;
+      min-width: 60px;
+    }
+    button:hover { background: #00d4ff; color: #000; }
+    button:active { transform: scale(0.95); }
+    button.power { background: #e94560; }
+    button.power:hover { background: #ff6b6b; }
+    button.nav { font-size: 20px; padding: 20px 25px; }
+    button.ok { background: #00d4ff; color: #000; font-weight: bold; }
+    button.color-red { background: #e94560; }
+    button.color-green { background: #00ff88; color: #000; }
+    button.color-yellow { background: #ffd700; color: #000; }
+    button.color-blue { background: #00d4ff; color: #000; }
+
+    .pairing { display: none; }
+    .pairing.active { display: block; }
+    .pairing input {
+      width: 100%;
+      padding: 12px;
+      margin: 10px 0;
+      border: none;
+      border-radius: 5px;
+      font-size: 16px;
+      text-align: center;
+    }
+    .pairing button { width: 100%; margin-top: 10px; }
+
+    .log {
+      background: #0a0a15;
+      padding: 10px;
+      border-radius: 5px;
+      font-family: monospace;
+      font-size: 12px;
+      max-height: 150px;
+      overflow-y: auto;
+      margin-top: 15px;
+    }
+    .log-entry { padding: 3px 0; border-bottom: 1px solid #222; }
+    .log-entry.error { color: #ff6b6b; }
+    .log-entry.success { color: #00ff88; }
+
+    .numpad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .numpad button { padding: 12px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Panasonic Viera</h1>
+
+    <div id="status" class="status disconnected">Checking connection...</div>
+
+    <!-- Pairing Section -->
+    <div id="pairing" class="section pairing">
+      <h2>Pairing Required</h2>
+      <p>TV not paired. Click to start pairing process.</p>
+      <button onclick="requestPinCode()">Request PIN Code</button>
+      <div id="pinEntry" style="display: none; margin-top: 15px;">
+        <p>Enter the PIN shown on your TV:</p>
+        <input type="text" id="pinCode" maxlength="4" placeholder="0000">
+        <button onclick="authorize()">Pair</button>
+      </div>
+    </div>
+
+    <!-- Remote Section -->
+    <div id="remote" class="section" style="display: none;">
+      <h2>Remote Control</h2>
+      <div class="remote">
+        <div class="row">
+          <button class="power" onclick="sendKey('POWER')">POWER</button>
+          <button onclick="sendKey('INPUT')">INPUT</button>
+          <button onclick="sendKey('APPS')">APPS</button>
+        </div>
+        <div class="row"><button class="nav" onclick="sendKey('UP')">▲</button></div>
+        <div class="row">
+          <button class="nav" onclick="sendKey('LEFT')">◀</button>
+          <button class="nav ok" onclick="sendKey('OK')">OK</button>
+          <button class="nav" onclick="sendKey('RIGHT')">▶</button>
+        </div>
+        <div class="row"><button class="nav" onclick="sendKey('DOWN')">▼</button></div>
+        <div class="row">
+          <button onclick="sendKey('BACK')">BACK</button>
+          <button onclick="sendKey('HOME')">HOME</button>
+          <button onclick="sendKey('MENU')">MENU</button>
+        </div>
+        <div class="row">
+          <button class="color-red" onclick="sendKey('RED')">●</button>
+          <button class="color-green" onclick="sendKey('GREEN')">●</button>
+          <button class="color-yellow" onclick="sendKey('YELLOW')">●</button>
+          <button class="color-blue" onclick="sendKey('BLUE')">●</button>
+        </div>
+        <div class="row">
+          <button onclick="sendKey('VOL_DOWN')">VOL-</button>
+          <button onclick="sendKey('MUTE')">MUTE</button>
+          <button onclick="sendKey('VOL_UP')">VOL+</button>
+        </div>
+        <div class="row">
+          <button onclick="sendKey('CH_DOWN')">CH-</button>
+          <button onclick="sendKey('GUIDE')">GUIDE</button>
+          <button onclick="sendKey('CH_UP')">CH+</button>
+        </div>
+        <div class="row">
+          <button onclick="sendKey('REW')">⏪</button>
+          <button onclick="sendKey('PLAY')">▶</button>
+          <button onclick="sendKey('PAUSE')">⏸</button>
+          <button onclick="sendKey('FF')">⏩</button>
+        </div>
+        <div class="numpad">
+          <button onclick="sendKey('NUM_1')">1</button>
+          <button onclick="sendKey('NUM_2')">2</button>
+          <button onclick="sendKey('NUM_3')">3</button>
+          <button onclick="sendKey('NUM_4')">4</button>
+          <button onclick="sendKey('NUM_5')">5</button>
+          <button onclick="sendKey('NUM_6')">6</button>
+          <button onclick="sendKey('NUM_7')">7</button>
+          <button onclick="sendKey('NUM_8')">8</button>
+          <button onclick="sendKey('NUM_9')">9</button>
+          <button onclick="sendKey('INFO')">INFO</button>
+          <button onclick="sendKey('NUM_0')">0</button>
+          <button onclick="sendKey('EXIT')">EXIT</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2>Log</h2>
+      <div id="log" class="log"></div>
+    </div>
+  </div>
+
+  <script>
+    let challengeKey = null;
+
+    function log(message, type = 'info') {
+      const logEl = document.getElementById('log');
+      const entry = document.createElement('div');
+      entry.className = `log-entry ${type}`;
+      entry.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+      logEl.insertBefore(entry, logEl.firstChild);
+    }
+
+    async function checkStatus() {
+      try {
+        const res = await fetch('/api/status');
+        const data = await res.json();
+        const statusEl = document.getElementById('status');
+        const pairingEl = document.getElementById('pairing');
+        const remoteEl = document.getElementById('remote');
+
+        if (data.configured) {
+          statusEl.className = 'status connected';
+          statusEl.textContent = `Connected to ${data.tvIp}`;
+          pairingEl.classList.remove('active');
+          remoteEl.style.display = 'block';
+          log('TV is configured', 'success');
+        } else {
+          statusEl.className = 'status disconnected';
+          statusEl.textContent = 'Not paired';
+          pairingEl.classList.add('active');
+          remoteEl.style.display = 'none';
+          log('Pairing required');
+        }
+      } catch (error) {
+        log(`Error: ${error.message}`, 'error');
+      }
+    }
+
+    async function requestPinCode() {
+      try {
+        log('Requesting PIN code from TV...');
+        const res = await fetch('/api/pair/request', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name: 'WebRemote' })
+        });
+        const data = await res.json();
+        if (data.success) {
+          challengeKey = data.challengeKey;
+          document.getElementById('pinEntry').style.display = 'block';
+          document.getElementById('pinCode').focus();
+          log('PIN code displayed on TV. Enter it here.', 'success');
+        } else {
+          log(`Error: ${data.error}`, 'error');
+        }
+      } catch (error) {
+        log(`Error: ${error.message}`, 'error');
+      }
+    }
+
+    async function authorize() {
+      const pinCode = document.getElementById('pinCode').value;
+      if (!pinCode || pinCode.length !== 4) {
+        log('Please enter a 4-digit PIN', 'error');
+        return;
+      }
+      try {
+        log(`Authorizing with PIN: ${pinCode}...`);
+        const res = await fetch('/api/pair/authorize', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ pinCode, challengeKey })
+        });
+        const data = await res.json();
+        if (data.success) {
+          log('Pairing successful!', 'success');
+          checkStatus();
+        } else {
+          log(`Pairing failed: ${data.error}`, 'error');
+        }
+      } catch (error) {
+        log(`Error: ${error.message}`, 'error');
+      }
+    }
+
+    async function sendKey(key) {
+      try {
+        const res = await fetch(`/api/key/${key}`, { method: 'POST' });
+        const data = await res.json();
+        if (data.success) {
+          log(`Key: ${key}`, 'success');
+        } else {
+          log(`Error: ${data.error}`, 'error');
+        }
+      } catch (error) {
+        log(`Error: ${error.message}`, 'error');
+      }
+    }
+
+    checkStatus();
+  </script>
+</body>
+</html>
